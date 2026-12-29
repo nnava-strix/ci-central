@@ -1,0 +1,56 @@
+name: Tests unitarios
+
+on:
+  workflow_call:
+    inputs:
+      node_version:
+        description: Versión de Node.js
+        required: false
+        type: string
+        default: "20"
+      unit_test:
+        description: Glob de tests unitarios
+        required: false
+        type: string
+        default: "test/unit/*.test.js"
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  unit-test:
+    name: Ejecutar tests unitarios
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preparar ambiente
+        uses: nnava-strix/ci-central/setup-ambiente@main
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      - name: Revisar sintaxis
+        shell: bash
+        run: |
+          while IFS= read -r -d '' archivo; do
+            node --check "$archivo"
+          done < <(find . -name '*.js' -not -path '*/node_modules/*' -print0)
+
+      - name: Ejecutar tests unitarios
+        shell: bash
+        env:
+          TEST_GLOB: ${{ inputs.unit_test }}
+        run: |
+          mkdir -p test-coverage
+          node --test --experimental-test-coverage \
+            --test-reporter=spec \
+            --test-reporter=lcov \
+            --test-reporter-destination=stdout \
+            --test-reporter-destination=test-coverage/coverage.lcov \
+            $TEST_GLOB
+
+      - name: Guardar coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-coverage
+          path: test-coverage/coverage.lcov
+          if-no-files-found: error

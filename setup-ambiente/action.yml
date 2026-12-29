@@ -1,0 +1,31 @@
+name: Setup Ambiente
+description: Descarga el código, instala Node.js y cachea las dependencias npm.
+
+inputs:
+  node-version:
+    description: Versión de Node.js a instalar
+    required: false
+    default: '20'
+
+runs:
+  using: composite
+  steps:
+    - name: Descargar código
+      uses: actions/checkout@v4
+
+    - name: Instalar Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Recuperar caché de npm
+      uses: actions/cache@v4
+      with:
+        path: ~/.npm
+        key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-npm-
+
+    - name: Instalar dependencias
+      shell: bash
+      run: npm ci --cache ~/.npm
